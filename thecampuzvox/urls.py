@@ -14,9 +14,35 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import path
+from django.db import connection
+from django.http import JsonResponse
+from django.urls import include, path
+from .core_api import CoreDatabaseBridgeView
+
+
+def healthcheck(_request):
+    """Lightweight liveness and database connectivity check for Docker/VPS."""
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+        return JsonResponse({"status": "ok", "db": connection.vendor})
+    except Exception as exc:
+        return JsonResponse({"status": "error", "detail": str(exc)}, status=503)
+
 
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path("admin/", admin.site.urls),
+    path("api/health/", healthcheck, name="healthcheck"),
+    path("api/v1/core/db/", CoreDatabaseBridgeView.as_view(), name="core-db-bridge"),
+    path("api/v1/auth/", include("accounts.urls")),
+    path("api/v1/", include("institutions.urls")),
+    path("api/v1/news/", include("newsroom.urls")),
+    path("api/v1/opportunities/", include("opportunities.urls")),
+    path("api/v1/submissions/", include("submissions.urls")),
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

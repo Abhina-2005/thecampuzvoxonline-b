@@ -1,0 +1,13 @@
+.git
+.gitignore
+__pycache__
+*.pyc
+*.pyo
+db.sqlite3
+.env
+.env.*
+campusenv
+venv
+staticfiles
+media
+.DS_Store
